@@ -1,0 +1,16 @@
+# OffLink Configuration
+# See: https://github.com/BerlinXX/offlink
+#
+# This file is auto-generated on first install.
+# Edit it to customize your OffLink deployment.
+
+name: "rider1"              # Auto-generated if not set
+role: "auto"                # auto/HOTSPOT/CLIENT
+voice_port: 8888
+chat_port: 8889
+auto_accept: true
+auto_accept_delay: 3        # seconds
+beep_duration_ms: 200
+mute_on_start: false
+web_dashboard: false
+web_port: 8080

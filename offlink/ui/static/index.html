@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>OffLink Dashboard</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --surface2: #0f3460;
+    --accent: #e94560;
+    --accent-hover: #ff6b81;
+    --text: #eee;
+    --text-muted: #aaa;
+    --success: #2ecc71;
+    --danger: #e74c3c;
+    --radius: 10px;
+    --shadow: 0 4px 20px rgba(0,0,0,0.3);
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Status Bar */
+  #status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    align-items: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--surface2);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .status-item .label { color: var(--text-muted); }
+  .status-item .value { color: var(--text); font-weight: 600; }
+  .dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 2px;
+  }
+  .dot.online { background: var(--success); box-shadow: 0 0 6px var(--success); }
+  .dot.offline { background: var(--danger); }
+  .dot.call-active { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: pulse-dot 1.5s infinite; }
+  @keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* Control Buttons */
+  #controls {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    flex: 1;
+    min-width: 80px;
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-secondary { background: var(--surface2); color: var(--text); }
+  .btn-secondary:hover { background: #123e6e; }
+  .btn-secondary.active { background: var(--accent); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: #c0392b; }
+
+  /* Chat Area */
+  #chat-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0 16px;
+  }
+  #chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scroll-behavior: smooth;
+  }
+  #chat-messages::-webkit-scrollbar { width: 4px; }
+  #chat-messages::-webkit-scrollbar-track { background: transparent; }
+  #chat-messages::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 2px; }
+
+  .message {
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    max-width: 85%;
+    word-break: break-word;
+    line-height: 1.4;
+    font-size: 14px;
+  }
+  .message.system {
+    align-self: center;
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 12px;
+    max-width: 90%;
+    text-align: center;
+  }
+  .message.user {
+    align-self: flex-end;
+    background: var(--accent);
+    color: #fff;
+  }
+  .message.peer {
+    align-self: flex-start;
+    background: var(--surface2);
+    color: var(--text);
+  }
+  .message .time {
+    font-size: 10px;
+    opacity: 0.6;
+    margin-top: 4px;
+    display: block;
+  }
+
+  #chat-input-area {
+    display: flex;
+    gap: 8px;
+    padding: 12px 0;
+    flex-shrink: 0;
+  }
+  #chat-input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid var(--surface2);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  #chat-input:focus { border-color: var(--accent); }
+  #chat-input::placeholder { color: var(--text-muted); }
+  #chat-send {
+    padding: 10px 18px;
+    border: none;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #chat-send:active { background: var(--accent-hover); }
+
+  /* Connection indicator */
+  #connection-state {
+    text-align: center;
+    padding: 8px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  #connection-state.connected { color: var(--success); }
+  #connection-state.disconnected { color: var(--danger); }
+  #connection-state.connecting { color: #f39c12; }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    #status-bar { padding: 8px 10px; gap: 4px; }
+    .status-item { font-size: 11px; padding: 3px 8px; }
+    #controls { padding: 8px 10px; gap: 6px; }
+    .btn { padding: 8px 12px; font-size: 13px; min-width: 60px; }
+    #chat-container { padding: 0 10px; }
+    .message { font-size: 13px; padding: 8px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Status Bar -->
+<div id="status-bar">
+  <div class="status-item">
+    <span class="dot offline" id="ws-dot"></span>
+    <span class="label">WS</span>
+    <span class="value" id="ws-status">Disconnected</span>
+  </div>
+  <div class="status-item">
+    <span class="label">Room:</span>
+    <span class="value" id="room-name">—</span>
+  </div>
+  <div class="status-item">
+    <span class="label">Role:</span>
+    <span class="value" id="role">—</span>
+  </div>
+  <div class="status-item">
+    <span class="label">Peers:</span>
+    <span class="value" id="peer-count">0</span>
+  </div>
+  <div class="status-item" id="call-timer-item" style="display:none">
+    <span class="dot call-active"></span>
+    <span class="label">Call:</span>
+    <span class="value" id="call-timer">00:00</span>
+  </div>
+</div>
+
+<!-- Control Buttons -->
+<div id="controls">
+  <button class="btn btn-primary" id="btn-call-all">Call All</button>
+  <button class="btn btn-danger" id="btn-hangup" disabled>Hangup</button>
+  <button class="btn btn-secondary" id="btn-mute">Mute</button>
+</div>
+
+<!-- Connection State -->
+<div id="connection-state" class="connecting">Connecting...</div>
+
+<!-- Chat Area -->
+<div id="chat-container">
+  <div id="chat-messages">
+    <div class="message system">Welcome to OffLink Dashboard</div>
+  </div>
+  <div id="chat-input-area">
+    <input type="text" id="chat-input" placeholder="Type a message..." autocomplete="off">
+    <button id="chat-send">Send</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ---- WebSocket connection ----
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const wsUrl = protocol + '//' + location.host + '/ws';
+  let ws = null;
+  let reconnectTimer = null;
+  let callTimerInterval = null;
+  let callSeconds = 0;
+  let isMuted = false;
+
+  const $ = function(id) { return document.getElementById(id); };
+
+  const statusDot = $('ws-dot');
+  const statusText = $('ws-status');
+  const connState = $('connection-state');
+  const roomName = $('room-name');
+  const roleDisplay = $('role');
+  const peerCount = $('peer-count');
+  const callTimerItem = $('call-timer-item');
+  const callTimer = $('call-timer');
+  const chatMessages = $('chat-messages');
+  const chatInput = $('chat-input');
+  const chatSend = $('chat-send');
+  const btnCallAll = $('btn-call-all');
+  const btnHangup = $('btn-hangup');
+  const btnMute = $('btn-mute');
+
+  function setConnectionState(connected) {
+    if (connected) {
+      statusDot.className = 'dot online';
+      statusText.textContent = 'Connected';
+      connState.textContent = 'Connected';
+      connState.className = 'connected';
+    } else {
+      statusDot.className = 'dot offline';
+      statusText.textContent = 'Disconnected';
+      connState.textContent = 'Disconnected';
+      connState.className = 'disconnected';
+    }
+  }
+
+  function addMessage(text, type, time) {
+    const div = document.createElement('div');
+    div.className = 'message ' + (type || 'system');
+    div.textContent = text;
+    if (time) {
+      const span = document.createElement('span');
+      span.className = 'time';
+      span.textContent = time;
+      div.appendChild(span);
+    }
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  function formatTime(now) {
+    return now.getHours().toString().padStart(2,'0') + ':' +
+           now.getMinutes().toString().padStart(2,'0');
+  }
+
+  function updateCallTimer() {
+    const mins = Math.floor(callSeconds / 60).toString().padStart(2, '0');
+    const secs = (callSeconds % 60).toString().padStart(2, '0');
+    callTimer.textContent = mins + ':' + secs;
+    callSeconds++;
+  }
+
+  function resetCallTimer() {
+    callSeconds = 0;
+    callTimer.textContent = '00:00';
+    callTimerItem.style.display = 'none';
+    if (callTimerInterval) {
+      clearInterval(callTimerInterval);
+      callTimerInterval = null;
+    }
+  }
+
+  function startCallTimer() {
+    resetCallTimer();
+    callTimerItem.style.display = 'flex';
+    callTimerInterval = setInterval(updateCallTimer, 1000);
+  }
+
+  function connect() {
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+    connState.textContent = 'Connecting...';
+    connState.className = 'connecting';
+    ws = new WebSocket(wsUrl);
+
+    ws.onopen = function() {
+      setConnectionState(true);
+      btnCallAll.disabled = false;
+      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    };
+
+    ws.onclose = function() {
+      setConnectionState(false);
+      btnCallAll.disabled = true;
+      btnHangup.disabled = true;
+      btnMute.className = 'btn btn-secondary';
+      isMuted = false;
+      resetCallTimer();
+      if (!reconnectTimer) {
+        reconnectTimer = setTimeout(connect, 3000);
+      }
+    };
+
+    ws.onerror = function() {
+      ws.close();
+    };
+
+    ws.onmessage = function(event) {
+      try {
+        var data = JSON.parse(event.data);
+
+        // Status updates
+        if (data.type === 'status') {
+          if (data.room !== undefined) { roomName.textContent = data.room || '—'; }
+          if (data.role !== undefined) { roleDisplay.textContent = data.role || '—'; }
+          if (data.peers !== undefined) { peerCount.textContent = data.peers; }
+          if (data.call_active !== undefined) {
+            if (data.call_active) {
+              startCallTimer();
+              btnHangup.disabled = false;
+            } else {
+              resetCallTimer();
+              btnHangup.disabled = true;
+            }
+          }
+          return;
+        }
+
+        // Chat messages
+        if (data.type === 'chat') {
+          var msgType = data.from === 'user' ? 'user' : 'peer';
+          addMessage(data.text || '', msgType, data.time || formatTime(new Date()));
+          return;
+        }
+
+        // Command results
+        if (data.type === 'result') {
+          if (data.message) {
+            addMessage(data.message, 'system', data.time || formatTime(new Date()));
+          }
+          // Update UI state from result
+          if (data.call_active !== undefined) {
+            if (data.call_active) { startCallTimer(); btnHangup.disabled = false; }
+            else { resetCallTimer(); btnHangup.disabled = true; }
+          }
+          if (data.room !== undefined) { roomName.textContent = data.room || '—'; }
+          if (data.role !== undefined) { roleDisplay.textContent = data.role || '—'; }
+          if (data.peers !== undefined) { peerCount.textContent = data.peers; }
+          return;
+        }
+      } catch(e) {
+        // Not JSON — treat as raw message
+        addMessage(event.data, 'system', formatTime(new Date()));
+      }
+    };
+  }
+
+  function sendCommand(cmd, args) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ cmd: cmd, args: args || [] }));
+    }
+  }
+
+  // ---- Button handlers ----
+  btnCallAll.addEventListener('click', function() {
+    sendCommand('call_all');
+  });
+
+  btnHangup.addEventListener('click', function() {
+    sendCommand('hangup');
+  });
+
+  btnMute.addEventListener('click', function() {
+    isMuted = !isMuted;
+    btnMute.className = 'btn btn-secondary' + (isMuted ? ' active' : '');
+    btnMute.textContent = isMuted ? 'Unmute' : 'Mute';
+    sendCommand('mute', [isMuted]);
+  });
+
+  // ---- Chat handlers ----
+  function sendChatMessage() {
+    var text = chatInput.value.trim();
+    if (!text) return;
+    addMessage(text, 'user', formatTime(new Date()));
+    sendCommand('chat', [text]);
+    chatInput.value = '';
+    chatInput.focus();
+  }
+
+  chatSend.addEventListener('click', sendChatMessage);
+  chatInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') sendChatMessage();
+  });
+
+  // ---- Init ----
+  connect();
+})();
+</script>
+</body>
+</html>
